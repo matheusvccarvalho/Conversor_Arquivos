@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="agro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conversor de Arquivos</title>
+<style>
+  :root{
+    --radius:16px; --radius-sm:11px;
+    --shadow:0 1px 2px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.06);
+    --shadow-hover:0 4px 10px rgba(0,0,0,.10), 0 16px 40px rgba(0,0,0,.10);
+    --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Helvetica,Arial,sans-serif;
+  }
+  [data-theme="agro"]{--bg:#F1F6F1;--panel:#fff;--card:#fff;--sel:#E6F2EA;--text:#1C1C1E;--sec:#86868B;--border:#E3ECE3;--accent:#2FA84F;--accent-h:#268A40;--danger:#FF3B30;--danger-h:#E0342B;--on:#fff;--soft:#EEF5EE;--track:#E5EDE5;--tagbg:#E8F3EC;--tagtx:#1F7A3A;--plus:#EAF3EC;--chk:#C9D6C9;}
+  [data-theme="azul"]{--bg:#F1F6FC;--panel:#fff;--card:#fff;--sel:#E8F1FE;--text:#1C1C1E;--sec:#86868B;--border:#E1E9F5;--accent:#007AFF;--accent-h:#0062CC;--danger:#FF3B30;--danger-h:#E0342B;--on:#fff;--soft:#EDF3FB;--track:#E3ECF7;--tagbg:#E9F1FD;--tagtx:#0055B3;--plus:#EAF2FD;--chk:#C7D2E2;}
+  [data-theme="noite"]{--bg:#141416;--panel:#1C1C1E;--card:#242427;--sel:#2A2A33;--text:#F5F5F7;--sec:#8E8E93;--border:#38383A;--accent:#6E6CE8;--accent-h:#8482F0;--danger:#FF453A;--danger-h:#FF6961;--on:#fff;--soft:#333336;--track:#2C2C2E;--tagbg:#2E2E32;--tagtx:#BCBCFF;--plus:#2E2E32;--chk:#636366;}
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font-family:var(--font);background:var(--bg);color:var(--text);
+       display:flex;flex-direction:column;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+  button{font-family:inherit;cursor:pointer}
+
+  header{display:flex;align-items:center;gap:12px;padding:16px 22px}
+  .appicon{width:40px;height:40px;border-radius:12px;background:var(--accent);color:var(--on);
+           display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;letter-spacing:.5px}
+  header h1{font-size:21px;font-weight:800;margin:0;flex:1}
+
+  .seg{display:inline-flex;background:var(--track);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--text);font-size:11px;font-weight:700;
+              padding:6px 12px;border-radius:8px;transition:.15s}
+  .seg button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+  .seg.accent button.on{background:var(--accent);color:var(--on);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+
+  .toolbar{position:sticky;top:0;z-index:30;margin:2px 20px;padding:8px 10px;border-radius:14px;
+           background:color-mix(in srgb,var(--panel) 86%,transparent);border:1px solid var(--border);
+           box-shadow:var(--shadow);backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);
+           display:flex;align-items:center;gap:8px}
+  .toolbar .spacer{flex:1}
+  .tgroup{display:flex;align-items:center;gap:6px}
+  .sep{width:1px;height:22px;background:var(--border);margin:0 4px}
+  .btn{border:1px solid var(--border);background:var(--panel);color:var(--text);font-weight:700;font-size:12px;
+       height:38px;padding:0 14px;border-radius:var(--radius-sm);transition:.15s;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{background:var(--soft)}
+  .btn.icon{width:42px;padding:0;justify-content:center;font-size:16px}
+  .btn.accent{background:var(--accent);border-color:var(--accent);color:var(--on)}
+  .btn.accent:hover{background:var(--accent-h)}
+  .btn.danger{color:var(--danger);border-color:var(--danger);background:transparent}
+  .btn.danger:hover{background:var(--soft)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+
+  .menuwrap{position:relative}
+  .menu{position:absolute;top:46px;left:0;min-width:240px;background:var(--panel);border:1px solid var(--border);
+        border-radius:12px;box-shadow:var(--shadow-hover);padding:6px;display:none;z-index:40}
+  .menu.open{display:block}
+  .menu button{display:flex;width:100%;gap:10px;align-items:center;border:0;background:transparent;color:var(--text);
+               font-size:13px;font-weight:600;padding:9px 10px;border-radius:8px;text-align:left}
+  .menu button:hover{background:var(--accent);color:var(--on)}
+  .menu .msep{height:1px;background:var(--border);margin:5px 4px}
+
+  .diag{padding:3px 24px 0;font-size:10px;color:var(--sec);line-height:1.4;word-break:break-word}
+  .diag.err{color:var(--danger)}
+
+  .selbar{display:flex;align-items:center;gap:12px;padding:12px 24px 4px}
+  .selbar .count{font-weight:700;font-size:13px;flex:1}
+  .selbar .total{font-size:10px;color:var(--sec)}
+  .chk{appearance:none;-webkit-appearance:none;width:20px;height:20px;border-radius:6px;border:1px solid var(--chk);
+       background:var(--panel);display:inline-grid;place-content:center;cursor:pointer;transition:.12s;vertical-align:middle}
+  .chk:checked{background:var(--accent);border-color:var(--accent)}
+  .chk:checked::after{content:"✓";color:var(--on);font-size:13px;font-weight:800}
+  .chk:disabled{opacity:.4;cursor:not-allowed}
+
+  main{flex:1;overflow:auto;padding:6px 20px 20px}
+
+  /* ============ GRADE ESTILO SMALLPDF ============ */
+  .grid{display:flex;flex-wrap:wrap;gap:26px 36px;justify-content:center;align-items:flex-start;
+        padding:22px 12px 14px;min-height:100%}
+  /* unidades EXPLÍCITAS (px) — sem isso var(--tw) gera width inválido e o wrap colapsa */
+  .grid.s-s{--tw:84px}.grid.s-m{--tw:120px}.grid.s-g{--tw:168px}
+  .grid{--cardw:calc(var(--tw) + 30px)}
+
+  .slot{position:relative;width:var(--cardw);touch-action:none;cursor:grab}
+  .slot.dragging{opacity:.45;cursor:grabbing}
+  .slot.drop .card{border-color:var(--accent);border-width:3px}
+
+  .slot>.chk{position:absolute;top:-8px;left:-8px;z-index:6}
+  .slot>.del{position:absolute;top:-8px;right:-8px;width:22px;height:22px;border-radius:11px;border:0;z-index:7;
+             background:var(--danger);color:var(--on);font-size:11px;display:none;align-items:center;justify-content:center}
+  .slot:hover>.del, .slot.selected>.del{display:flex}
+  .slot>.del:hover{background:var(--danger-h)}
+
+  .card{width:var(--cardw);background:var(--card);border:1px solid var(--border);border-radius:12px;
+        box-shadow:var(--shadow);transition:box-shadow .15s,border-color .15s,transform .15s;position:relative;overflow:hidden}
+  .card:hover{box-shadow:var(--shadow-hover);transform:translateY(-2px)}
+  .slot.selected .card{background:var(--sel);border-color:var(--accent);border-width:2px}
+  .slot.flash .card{border-color:var(--accent);border-width:3px}
+
+  .thumbwrap{width:var(--tw);height:calc(var(--tw)*1.414);margin:14px auto 8px;border-radius:6px;overflow:hidden;
+             background:var(--card);display:block;cursor:zoom-in;position:relative;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+  /* canvas visível preenche a folha; o BUFFER interno é definido no JS (não depende de clientWidth) */
+  .thumb{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;background:transparent}
+
+  .spin{position:absolute;top:50%;left:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;
+        border:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-top-color:var(--accent);
+        animation:spin .8s linear infinite;z-index:0}
+  .thumbwrap.loaded .spin{display:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .tag{margin:0 8px 4px;background:#fcdde2;color:#d6455c;font-size:10px;font-weight:600;
+       border-radius:7px;padding:4px 8px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:zoom-in}
+
+  .acts{position:absolute;left:50%;top:calc(14px + var(--tw)*0.707);transform:translate(-50%,-50%);
+        display:none;grid-template-columns:repeat(4,auto);gap:4px;z-index:5;
+        background:color-mix(in srgb,var(--panel) 90%,transparent);padding:5px;border-radius:10px;
+        box-shadow:var(--shadow-hover);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .card:hover .acts{display:grid}
+  .acts button{height:28px;width:30px;border-radius:8px;border:1px solid var(--border);background:var(--panel);
+               color:var(--accent);font-size:13px;font-weight:800;transition:.12s}
+  .acts button:hover{background:var(--soft)}
+  .acts .rot{border-color:var(--accent)}
+
+  .num{text-align:center;font-size:10px;color:var(--sec);padding-bottom:6px}
+
+  .plus{position:absolute;right:-18px;top:calc(14px + var(--tw)*0.707);transform:translateY(-50%);
+        width:30px;height:30px;border-radius:15px;border:0;background:var(--plus);color:var(--accent);
+        font-size:18px;font-weight:800;z-index:5;display:flex;align-items:center;justify-content:center;
+        transition:.12s;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .plus:hover{background:var(--accent);color:var(--on)}
+
+  .addcard{width:var(--cardw);min-height:calc(var(--tw)*1.414 + 64px);
+           border:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);border-radius:12px;
+           display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+           cursor:pointer;color:var(--accent);text-align:center;padding:14px 10px;transition:.15s;background:transparent}
+  .addcard:hover{border-color:var(--accent);background:var(--soft)}
+  .addcard .ac-plus{font-size:24px;font-weight:800;opacity:.7;line-height:1}
+  .addcard .ac-t1{font-size:12px;font-weight:600;opacity:.75}
+  .addcard .ac-t2{font-size:12px;font-weight:800;line-height:1.5}
+
+  .hint{margin:auto;text-align:center;padding:40px 20px}
+  .hint .blob{width:76px;height:76px;border-radius:38px;background:var(--plus);display:flex;align-items:center;
+              justify-content:center;font-size:30px;margin:0 auto 14px}
+  .hint h2{font-size:14px;margin:0 0 4px}
+  .hint p{font-size:11px;color:var(--sec);margin:0 0 16px}
+  body.dragover main{outline:3px dashed var(--accent);outline-offset:-10px;border-radius:18px}
+
+  .status{padding:6px 24px 12px;font-size:10px;color:var(--sec)}
+
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;
+           z-index:100;backdrop-filter:blur(3px)}
+  .overlay.open{display:flex}
+  .modal{background:var(--panel);border-radius:18px;padding:22px;width:340px;box-shadow:var(--shadow-hover);
+         border:1px solid var(--border)}
+  .modal h3{margin:0 0 4px;font-size:15px}
+  .modal p{margin:0 0 14px;font-size:12px;color:var(--sec)}
+  .modal input{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);
+               color:var(--text);font-size:14px;outline:none}
+  .modal input:focus{border-color:var(--accent)}
+  .modal .row{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+  .modal .ext{font-size:11px;color:var(--sec);margin-top:6px}
+
+  .pv{background:var(--panel);border-radius:18px;max-width:92vw;max-height:92vh;display:flex;flex-direction:column;
+      border:1px solid var(--border);box-shadow:var(--shadow-hover);overflow:hidden}
+  .pv .bar{display:flex;align-items:center;gap:8px;padding:12px 14px}
+  .pv .bar .t{flex:1;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pv .body{padding:0 20px 20px;overflow:auto;display:flex;justify-content:center;align-items:center}
+  .pv canvas{border-radius:8px;background:var(--soft)}
+</style>
+</head>
+<body>
+  <header>
+    <div class="appicon">PDF</div>
+    <h1>Conversor de Arquivos</h1>
+    <div class="seg" id="themeSeg">
+      <button data-t="agro" class="on">Agro</button>
+      <button data-t="azul">Azul Claro</button>
+      <button data-t="noite">Noite</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tgroup">
+      <button class="btn" id="addBtn">➕ Adicionar</button>
+      <div class="sep"></div>
+      <button class="btn icon" id="rotLBtn" title="Girar selecionadas ↺">↺</button>
+      <button class="btn icon" id="rotRBtn" title="Girar selecionadas ↻">↻</button>
+      <button class="btn icon danger" id="delBtn" title="Remover selecionadas">🗑</button>
+      <div class="sep"></div>
+      <div class="menuwrap">
+        <button class="btn" id="toolsBtn">⚙️ Ferramentas</button>
+        <div class="menu" id="toolsMenu">
+          <button data-act="compress">🗜️ Comprimir e salvar PDF…</button>
+          <button data-act="watermark">💧 Adicionar marca d'água…</button>
+          <button data-act="number">🔢 Numerar páginas…</button>
+          <div class="msep"></div>
+          <button data-act="text">📝 Extrair texto (.txt)…</button>
+        </div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="tgroup">
+      <button class="btn" id="wordBtn">📝 Word</button>
+      <button class="btn accent" id="saveBtn">💾 Salvar PDF</button>
+    </div>
+  </div>
+
+  <div class="diag" id="diag">Carregando renderizador de PDF…</div>
+
+  <div class="selbar">
+    <input type="checkbox" class="chk" id="masterChk" disabled title="Selecionar / limpar tudo">
+    <span class="count" id="count">Nenhuma página.</span>
+    <span class="total" id="total"></span>
+    <div class="seg accent" id="zoomSeg">
+      <button data-z="S">S</button><button data-z="M" class="on">M</button><button data-z="G">G</button>
+    </div>
+  </div>
+
+  <main id="main">
+    <div class="grid s-m" id="grid"></div>
+  </main>
+
+  <div class="status" id="status">Pronto. ◀ ▶ movem • ↺ ↻ giram • ✕ exclui • arraste p/ reordenar • duplo clique = ampliar • Ctrl+A / Esc / Del</div>
+
+  <div class="overlay" id="nameOverlay">
+    <div class="modal">
+      <h3 id="nameTitle">Salvar arquivo</h3>
+      <p>Digite o nome do arquivo (sem extensão).</p>
+      <input id="nameInput" autocomplete="off" spellcheck="false">
+      <div class="ext" id="nameExt"></div>
+      <div class="row">
+        <button class="btn" id="nameCancel">Cancelar</button>
+        <button class="btn accent" id="nameOk">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="pvOverlay">
+    <div class="pv">
+      <div class="bar">
+        <span class="t" id="pvTitle"></span>
+        <button class="btn icon" id="pvRotL">↺</button>
+        <button class="btn icon" id="pvRotR">↻</button>
+        <button class="btn icon" id="pvClose">✕</button>
+      </div>
+      <div class="body"><canvas id="pvCanvas"></canvas></div>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden>
+
+<script>
+"use strict";
+/* =========================================================================
+   Conversor de Arquivos — miniatura robusta.
+   CORREÇÃO DE EXIBIÇÃO: o buffer do <canvas> visível é calculado a partir de
+   SIZES[curSize] (valor numérico conhecido), NUNCA de clientWidth/clientHeight
+   (que podiam vir 0 e gerar buffer 1x1 -> vis1pix=1). O CSS do canvas
+   (width/height:100%, position:absolute, inset:0) estica esse buffer para o
+   tamanho visual da folha. As unidades do --tw agora têm "px" para o wrap não
+   colapsar. Render com fallback automático de fonte (disableFontFace).
+   ========================================================================= */
+
+window.__fakeWorker = false;
+(function(){
+  const _w = console.warn, _e = console.error;
+  function scan(args){ try{ let s=""; for(let i=0;i<args.length;i++){ const a=args[i]; s+=(a&&a.message)?a.message:String(a); s+=" "; } if(/fake\s*worker/i.test(s)) window.__fakeWorker = true; }catch(e){} }
+  console.warn  = function(){ scan(arguments); return _w.apply(console, arguments); };
+  console.error = function(){ scan(arguments); return _e.apply(console, arguments); };
+})();
+
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const SIZES = {S:84, M:120, G:168};                 // valores numéricos (px) por nível de zoom
+const CARD_COLORS = {agro:"#FFFFFF", azul:"#FFFFFF", noite:"#242427"};
+const RENDER_W = 760;
+const dpr = ()=>Math.min(2, window.devicePixelRatio||1);
+
+const V = "3.11.174";
+const CDN = {
+  pdfMain: [
+    "https://unpkg.com/pdfjs-dist@"+V+"/build/pdf.min.js",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@"+V+"/build/pdf.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+V+"/pdf.min.js"
+  ],
+  pdfWorkerList: [
+    "https://unpkg.com/pdfjs-dist@"+V+"/build/pdf.worker.min.js",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@"+V+"/build/pdf.worker.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+V+"/pdf.worker.min.js"
+  ],
+  cMap: [
+    "https://unpkg.com/pdfjs-dist@"+V+"/cmaps/",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@"+V+"/cmaps/",
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+V+"/cmaps/"
+  ],
+  stdFonts: [
+    "https://unpkg.com/pdfjs-dist@"+V+"/standard_fonts/",
+    "https://cdn.jsdelivr.net/npm/pdfjs-dist@"+V+"/standard_fonts/",
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/"+V+"/standard_fonts/"
+  ],
+  pdfLib: [
+    "https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+    "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"
+  ],
+  jszip: [
+    "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",
+    "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js",
+    "https://unpkg.com/jszip@3.10.1/dist/jszip.min.js"
+  ]
+};
+function loadScript(urls){
+  return new Promise((resolve,reject)=>{
+    let i=0;
+    (function next(){
+      if(i>=urls.length){ reject(new Error("nenhum CDN respondeu: "+urls[0])); return; }
+      const s=document.createElement("script"); s.src=urls[i++]; s.async=true;
+      s.onload=()=>resolve(s.src); s.onerror=next; document.head.appendChild(s);
+    })();
+  });
+}
+async function fetchText(urls){
+  for(const u of urls){ try{ const r=await fetch(u,{mode:"cors"}); if(r&&r.ok){ const t=await r.text(); if(t&&t.length>2000) return {url:u,text:t}; } }catch(e){} }
+  return null;
+}
+function hostOf(url){ try{ return new URL(url).host; }catch(e){ return ""; } }
+
+let pdfjsLib = null;
+let workerMode = "—";
+let cMapUrl = CDN.cMap[0], stdFontUrl = CDN.stdFonts[0];
+let libsReady = false;
+let pages = [];
+const filesById = {};
+let fidSeq = 0;
+let curSize = "M";
+let curTheme = "agro";
+const renderCache = new Map();   // key=fid_pno_rot -> canvas RENDERED (escala RENDER_W)
+const rendering = new Set();
+let preview = null;
+let dragState = null;
+let lastPageInfo = "";
+let diagRan = false;
+
+function setDiag(txt, isErr){ const d=$("#diag"); if(!d) return; d.textContent=txt; d.classList.toggle("err", !!isErr); }
+function fkFlag(){ return window.__fakeWorker ? "  •  ⚠ fake-worker" : ""; }
+
+/* ============================ RENDER ======================== */
+function normRot(r){ r=Number(r); if(!isFinite(r)) r=0; r=Math.round(r/90)*90; return ((r%360)+360)%360; }
+async function getPageViewportSafe(page, scale){
+  if(!isFinite(scale)||scale<=0) scale=1;
+  try{ const vp=page.getViewport({scale}); if(vp&&isFinite(vp.width)&&isFinite(vp.height)&&vp.width>0&&vp.height>0) return vp; }catch(e){}
+  try{ const vp=page.getViewport(scale); if(vp&&isFinite(vp.width)&&isFinite(vp.height)&&vp.width>0&&vp.height>0) return vp; }catch(e){}
+  return null;
+}
+function rotateCanvas(off, rot){
+  const r=normRot(rot);
+  const ow=(off&&isFinite(off.width)&&off.width>0)?off.width:0;
+  const oh=(off&&isFinite(off.height)&&off.height>0)?off.height:0;
+  if(r===0||ow===0||oh===0) return off;
+  const swap=(r===90||r===270);
+  const c=document.createElement("canvas"); c.width=swap?oh:ow; c.height=swap?ow:oh;
+  const cx=c.getContext("2d"); cx.fillStyle="#ffffff"; cx.fillRect(0,0,c.width,c.height);
+  try{ cx.save(); cx.translate(c.width/2,c.height/2); cx.rotate(r*Math.PI/180); cx.drawImage(off,-ow/2,-oh/2); cx.restore(); }catch(e){ return off; }
+  return c;
+}
+function containCanvas(src, bw, bh, bg){
+  if(!isFinite(bw)||bw<=0) bw=1; if(!isFinite(bh)||bh<=0) bh=1;
+  const c=document.createElement("canvas"); c.width=Math.round(bw); c.height=Math.round(bh);
+  const cx=c.getContext("2d"); cx.fillStyle=bg; cx.fillRect(0,0,c.width,c.height);
+  if(!src||!isFinite(src.width)||src.width<=0||!isFinite(src.height)||src.height<=0) return c;
+  const ar=src.width/src.height; if(!isFinite(ar)||ar<=0) return c;
+  const W=Math.min(c.width,c.height*ar), H=W/ar; if(!isFinite(W)||W<=0||!isFinite(H)||H<=0) return c;
+  try{ cx.imageSmoothingEnabled=true; cx.imageSmoothingQuality="high"; cx.drawImage(src,(c.width-W)/2,(c.height-H)/2,W,H); }catch(e){}
+  return c;
+}
+/* render "cru": NÃO engole erro de page.render (propaga p/ o fallback decidir) */
+async function renderOff(doc, pno, userRot, scale){
+  const page=await doc.getPage(pno);
+  const pageRot=normRot(page.rotate);
+  const vp=await getPageViewportSafe(page, scale);
+  lastPageInfo="p"+pno+" rotate="+page.rotate+"(norm "+pageRot+") vp="+(vp?(Math.round(vp.width)+"x"+Math.round(vp.height)):"null");
+  let off=document.createElement("canvas");
+  if(vp){
+    off.width=Math.max(1,Math.round(vp.width)); off.height=Math.max(1,Math.round(vp.height));
+    const ctx=off.getContext("2d"); ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,off.width,off.height);
+    await page.render({canvasContext:ctx, viewport:vp}).promise;   // sem try/catch
+  } else {
+    const w=Math.max(1,Math.round(612*scale)), h=Math.max(1,Math.round(792*scale));
+    off.width=w; off.height=h; const ctx=off.getContext("2d");
+    ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#b0b0b0"; ctx.font=Math.max(12,Math.round(16*scale))+"px sans-serif";
+    ctx.fillText("(página "+pno+")", 10*scale, 26*scale);
+  }
+  return rotateCanvas(off, (pageRot+normRot(userRot))%360);
+}
+/* render "seguro" (preview/compress/word): se lançar, devolve folha com aviso */
+async function renderRotCanvas(fid, pno, userRot, scale){
+  try{ return await renderOff(filesById[fid].doc, pno, userRot, scale); }
+  catch(e){
+    console.error("render seguro falhou p"+pno+":", e);
+    const f=filesById[fid]; let w,h;
+    try{ const page=await f.doc.getPage(pno); const vp=await getPageViewportSafe(page,scale);
+         w=vp?Math.max(1,Math.round(vp.width)):Math.max(1,Math.round(612*scale));
+         h=vp?Math.max(1,Math.round(vp.height)):Math.max(1,Math.round(792*scale)); }
+    catch(_){ w=Math.max(1,Math.round(612*scale)); h=Math.max(1,Math.round(792*scale)); }
+    const off=document.createElement("canvas"); off.width=w; off.height=h;
+    const ctx=off.getContext("2d"); ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h);
+    ctx.fillStyle="#c00"; ctx.font=Math.max(10,Math.round(12*scale))+"px sans-serif";
+    ctx.fillText("(erro de render)", 8*scale, 20*scale);
+    return off;
+  }
+}
+
+/* ---- medidor de conteúdo (pixels não-brancos) ---- */
+function countNW(cx,w,h){ try{ const id=cx.getImageData(0,0,w,h).data; let n=0; for(let i=0;i<id.length;i+=4){ const a=id[i+3]; if(a>10 && !(id[i]>250&&id[i+1]>250&&id[i+2]>250)) n++; } return n; }catch(e){ return -1; } }
+function nwOf(cv){ return (cv&&cv.width>0&&cv.height>0)? countNW(cv.getContext("2d",{willReadFrequently:true}),cv.width,cv.height) : -1; }
+function getThumbCv(i){ const s=$('.slot[data-idx="'+i+'"]'); return s?s.querySelector("canvas.thumb"):null; }
+function getWrap(i){ const s=$('.slot[data-idx="'+i+'"]'); return s?s.querySelector(".thumbwrap"):null; }
+function renderKey(p){ return p.fid+"_"+p.pno+"_"+p.rot; }
+
+async function runPixelDiag(){
+  if(diagRan||!pages.length) return; diagRan=true;
+  const cv0=getThumbCv(0); const visPix = nwOf(cv0);
+  const r0 = renderCache.get(renderKey(pages[0])); const offPix = nwOf(r0);
+  setDiag("Renderizador pronto ✓  •  worker: "+workerMode+"  •  "+pages.length+" pág  •  off1pix="+offPix+" vis1pix="+visPix+(visPix>0?" ✓":" ✗")+fkFlag(), visPix===0);
+}
+
+/* ============================ DOM / grade =============================== */
+const grid=$("#grid"), main=$("#main");
+
+function rebuild(keepScroll){
+  let ratio=0;
+  if(keepScroll && main.scrollHeight>main.clientHeight) ratio=main.scrollTop/(main.scrollHeight-main.clientHeight);
+  grid.innerHTML="";
+  if(pages.length===0){
+    grid.innerHTML='<div class="hint"><div class="blob">📄</div><h2>Nenhum PDF por aqui ainda.</h2><p>Arraste arquivos pra janela ou clique abaixo.</p><button class="btn accent" id="hintAdd">➕ Adicionar PDFs</button></div>';
+    $("#hintAdd").onclick=()=>$("#fileInput").click(); updateUI(); return;
+  }
+  for(let i=0;i<pages.length;i++){
+    const p=pages[i];
+    const slot=document.createElement("div");
+    slot.className="slot"+(p.sel?" selected":""); slot.dataset.idx=i;
+    slot.innerHTML=
+      '<input type="checkbox" class="chk pagechk no-drag" '+(p.sel?"checked":"")+'>'+
+      '<button class="del no-drag" title="Excluir página">✕</button>'+
+      '<div class="card">'+
+        '<div class="thumbwrap"><div class="spin"></div><canvas class="thumb"></canvas></div>'+
+        '<div class="tag">'+esc(short(filesById[p.fid].name))+'</div>'+
+        '<div class="acts">'+
+          '<button class="mv no-drag" data-d="-1">◀</button>'+
+          '<button class="rot no-drag" data-r="-90">↺</button>'+
+          '<button class="rot no-drag" data-r="90">↻</button>'+
+          '<button class="mv no-drag" data-d="1">▶</button>'+
+        '</div>'+
+        '<div class="num">'+(i+1)+'</div>'+
+      '</div>'+
+      '<button class="plus no-drag" title="Inserir PDF depois desta">+</button>';
+    grid.appendChild(slot);
+  }
+  const ac=document.createElement("div");
+  ac.className="addcard no-drag"; ac.id="addCard";
+  ac.innerHTML='<div class="ac-plus">+</div><div class="ac-t1">Adicionar arquivos</div>'+
+               '<div class="ac-t2">PDF, de imagem,<br>Word, Excel e<br>PowerPoint</div>';
+  ac.addEventListener("click",()=>$("#fileInput").click());
+  grid.appendChild(ac);
+
+  bindCards();
+  updateUI();
+  if(keepScroll) requestAnimationFrame(()=>{ main.scrollTop=ratio*(main.scrollHeight-main.clientHeight); });
+}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function short(n){return n.length<=22?n:n.slice(0,19)+"…";}
+
+/* ===== EXIBIÇÃO: buffer do canvas visível a partir de SIZES (nunca clientWidth) ===== */
+function drawToVisible(i, rendered){
+  const cv=getThumbCv(i), wrap=getWrap(i);
+  if(!cv||!cv.isConnected) return;
+  const D=dpr();
+  const cssW=SIZES[curSize]||120;                 // largura CSS conhecida do nível de zoom
+  const cssH=Math.round(cssW*1.414);              // proporção A4
+  const bw=Math.max(2,Math.round(cssW*D));        // buffer em device pixels (>=2, nunca 1)
+  const bh=Math.max(2,Math.round(cssH*D));
+  cv.width=bw; cv.height=bh;                      // define o buffer nítido
+  const cx=cv.getContext("2d");
+  cx.fillStyle=CARD_COLORS[curTheme]; cx.fillRect(0,0,bw,bh);
+  if(rendered && rendered.width>0 && rendered.height>0){
+    const cont=containCanvas(rendered,bw,bh,CARD_COLORS[curTheme]);
+    cx.drawImage(cont,0,0);                       // <- o preview aparece aqui
+  }
+  if(wrap) wrap.classList.add("loaded");          // esconde o spinner
+  if(i===0){ try{ console.debug("[TEMP thumb] i0 buffer="+bw+"x"+bh+" rendered="+(rendered?rendered.width+"x"+rendered.height:"null")); }catch(e){} }
+}
+
+/* ============================ paintThumb (com fallback de fonte) ======== */
+async function ensureRendered(p){
+  const key=renderKey(p);
+  if(renderCache.has(key)) return renderCache.get(key);
+  if(rendering.has(key)){                         // aguarda outro render da mesma página
+    for(let k=0;k<80 && rendering.has(key);k++) await new Promise(r=>setTimeout(r,50));
+    return renderCache.get(key)||null;
+  }
+  rendering.add(key);
+  const f=filesById[p.fid];
+  const vp0=await getPageViewportSafe(await f.doc.getPage(p.pno),1);
+  const baseW=(vp0&&vp0.width>0)?vp0.width:612;
+  const scale=Math.max(0.5, RENDER_W/baseW);
+  let rendered=null, pix=0;
+  try{ rendered=await renderOff(f.doc,p.pno,p.rot,scale); pix=nwOf(rendered); }
+  catch(e){ console.error("render doc principal falhou p"+p.pno+":", e); }
+  if(pix===0 && !f.altTried){                     // fallback automático de fonte
+    f.altTried=true;
+    try{
+      if(!f.docAlt) f.docAlt = pdfjsLib.getDocument({ data:f.bytes.slice(), isEvalSupported:false, disableFontFace:true, cMapUrl:cMapUrl, cMapPacked:true, standardFontDataUrl:stdFontUrl }).promise;
+      const altDoc=await f.docAlt;
+      const r2=await renderOff(altDoc,p.pno,p.rot,scale); const pix2=nwOf(r2);
+      if(pix2>pix){ rendered=r2; pix=pix2; }
+    }catch(e){ console.error("render docAlt falhou p"+p.pno+":", e); }
+  }
+  if(rendered) renderCache.set(key,rendered);
+  rendering.delete(key);
+  return rendered;
+}
+async function paintThumb(i){
+  if(!pages[i]) return;
+  const rendered=await ensureRendered(pages[i]);
+  drawToVisible(i, rendered);
+}
+async function refreshThumbs(){
+  for(let i=0;i<pages.length;i++){ await paintThumb(i); }   // sequencial: seguro no fake worker
+  let withContent=0; for(const p of pages){ const r=renderCache.get(renderKey(p)); if(r && nwOf(r)>0) withContent++; }
+  runPixelDiag();
+  if(pages.length>0) setDiag("Renderizador pronto ✓  •  worker: "+workerMode+"  •  "+pages.length+" pág ("+withContent+" com conteúdo)"+fkFlag(), withContent===0);
+}
+
+/* ---------- adicionar / inserir ---------- */
+async function addFiles(list, insertAt){
+  if(!libsReady || !pdfjsLib){ status("Aguarde: ainda carregando o renderizador (faixa no topo)."); return; }
+  const np=[];
+  for(const file of list){
+    if(!/\.pdf$/i.test(file.name)) continue;
+    let bytes, doc;
+    try{
+      bytes=new Uint8Array(await file.arrayBuffer());
+      doc=await pdfjsLib.getDocument({ data: bytes.slice(), isEvalSupported:false, disableFontFace:false, cMapUrl:cMapUrl, cMapPacked:true, standardFontDataUrl:stdFontUrl }).promise;
+    }catch(e){ alert("Erro ao abrir "+file.name+": "+e.message); continue; }
+    const fid=++fidSeq; filesById[fid]={name:file.name, bytes, doc, n:doc.numPages, libP:null, docAlt:null, altTried:false};
+    for(let p=1;p<=doc.numPages;p++) np.push({fid,pno:p,rot:0,sel:false});
+  }
+  if(!np.length) return;
+  if(insertAt==null) pages.push(...np); else pages.splice(insertAt,0,...np);
+  diagRan=false;
+  rebuild(insertAt==null);
+  refreshThumbs();
+  status(np.length+" página(s) adicionada(s).");
+}
+function insertAfter(i){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept="application/pdf,.pdf"; inp.multiple=true;
+  inp.onchange=()=>{ if(inp.files.length) addFiles(inp.files, i+1); };
+  inp.click();
+}
+
+/* ============================ bind / dnd =============================== */
+function bindCards(){
+  $$(".slot").forEach(slot=>{
+    const i=+slot.dataset.idx;
+    slot.addEventListener("pointerdown", e=>{ if(e.target.closest(".no-drag")) return; if(e.button!==0) return; dndDown(i,e); });
+    slot.querySelector(".pagechk").addEventListener("change",e=>{ e.stopPropagation(); toggleSel(i); });
+    slot.querySelector(".del").addEventListener("click",e=>{ e.stopPropagation(); removeOne(i); });
+    slot.querySelector(".plus").addEventListener("click",e=>{ e.stopPropagation(); insertAfter(i); });
+    slot.querySelectorAll(".rot").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); rotateOne(i,+b.dataset.r); }));
+    slot.querySelectorAll(".mv").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); moveOne(i,+b.dataset.d); }));
+    slot.querySelector(".thumbwrap").addEventListener("dblclick",e=>{ e.stopPropagation(); openPreview(pages[i]); });
+    slot.querySelector(".tag").addEventListener("dblclick",e=>{ e.stopPropagation(); openPreview(pages[i]); });
+  });
+}
+function dndDown(i,e){ dragState={idx:i,sx:e.clientX,sy:e.clientY,dragging:false,over:null}; window.addEventListener("pointermove",dndMove); window.addEventListener("pointerup",dndUp); }
+function dndMove(e){
+  if(!dragState) return;
+  if(!dragState.dragging){ if(Math.abs(e.clientX-dragState.sx)+Math.abs(e.clientY-dragState.sy)>6) dragState.dragging=true; else return; }
+  e.preventDefault();
+  const el=document.elementFromPoint(e.clientX,e.clientY); const slotEl=el?el.closest(".slot"):null; const over=slotEl?+slotEl.dataset.idx:null;
+  if(over!==dragState.over){
+    if(dragState.over!=null){ const s=$('.slot[data-idx="'+dragState.over+'"]'); if(s)s.classList.remove("drop"); }
+    dragState.over=over; if(over!=null){ const s=$('.slot[data-idx="'+over+'"]'); if(s)s.classList.add("drop"); }
+  }
+}
+function dndUp(e){
+  window.removeEventListener("pointermove",dndMove); window.removeEventListener("pointerup",dndUp);
+  if(!dragState) return;
+  const from=dragState.idx, to=dragState.over, wasDragging=dragState.dragging;
+  if(to!=null){ const s=$('.slot[data-idx="'+to+'"]'); if(s)s.classList.remove("drop"); }
+  dragState=null;
+  if(wasDragging && to!=null && to!==from && from>=0 && from<pages.length){
+    const item=pages.splice(from,1)[0]; pages.splice(to,0,item); rebuild(true); refreshThumbs(); status("Página reordenada.");
+  }
+}
+
+/* ============================ ações ==================================== */
+function toggleSel(i){ pages[i].sel=!pages[i].sel; const s=$('.slot[data-idx="'+i+'"]'); if(s){ s.classList.toggle("selected",pages[i].sel); s.querySelector(".pagechk").checked=pages[i].sel; } updateUI(); }
+function selectAll(){ pages.forEach(p=>p.sel=true); $$(".slot").forEach(s=>{s.classList.add("selected"); s.querySelector(".pagechk").checked=true;}); updateUI(); }
+function clearSel(){ pages.forEach(p=>p.sel=false); $$(".slot").forEach(s=>{s.classList.remove("selected"); s.querySelector(".pagechk").checked=false;}); updateUI(); }
+
+function invalidateOne(i){ const p=pages[i]; if(!p) return; const pref=p.fid+"_"+p.pno+"_"; for(const k of [...renderCache.keys()]) if(k.startsWith(pref)) renderCache.delete(k); }
+function rotateOne(i,d){
+  if(i<0||i>=pages.length) return;
+  invalidateOne(i);
+  pages[i].rot=(((pages[i].rot+d)%360)+360)%360;
+  flash(i); paintThumb(i);
+  if(preview && preview.ref===pages[i]) showPreviewImg(pages[i]);
+  status("Página "+(i+1)+" girada.");
+}
+function rotateSel(d){
+  const t=pages.map((p,i)=>p.sel?i:-1).filter(i=>i>=0);
+  if(!t.length){ status("Selecione páginas (☑) para girar em lote."); return; }
+  t.forEach(i=>{ invalidateOne(i); pages[i].rot=(((pages[i].rot+d)%360)+360)%360; });
+  rebuild(true); t.forEach(flash); refreshThumbs();
+  if(preview) showPreviewImg(preview.ref);
+  status(t.length+" página(s) girada(s).");
+}
+function moveOne(i,d){
+  const j=i+d; if(j<0||j>=pages.length){ status("A página já está nessa extremidade."); return; }
+  [pages[i],pages[j]]=[pages[j],pages[i]]; rebuild(true); refreshThumbs(); flash(i); flash(j);
+  if(preview) showPreviewImg(preview.ref);
+  status("Página movida para a "+(d<0?"esquerda":"direita")+".");
+}
+function removeOne(i){ if(i<0||i>=pages.length) return; const ref=pages[i]; if(preview&&preview.ref===ref) closePreview(); pages.splice(i,1); rebuild(true); refreshThumbs(); status("Página excluída."); }
+function removeSel(){
+  const n=pages.filter(p=>p.sel).length;
+  if(!n){ status("Selecione páginas para remover (☑, Ctrl+A ou ✕)."); return; }
+  if(preview&&preview.ref&&preview.ref.sel) closePreview();
+  pages=pages.filter(p=>!p.sel); rebuild(true); refreshThumbs(); status(n+" página(s) removida(s).");
+}
+function flash(i){ const s=$('.slot[data-idx="'+i+'"]'); if(!s)return; s.classList.add("flash"); setTimeout(()=>s.classList.remove("flash"),280); }
+
+/* ============================ UI / tema / zoom ========================== */
+function updateUI(){
+  const n=pages.length, sel=pages.filter(p=>p.sel).length;
+  $("#total").textContent = n? n+" página(s) no total":"";
+  const m=$("#masterChk"); m.disabled=!n; m.checked = n>0 && sel===n;
+  $("#count").textContent = !n? "Nenhuma página." : sel===0? "Nenhuma página selecionada." : sel===n? "Todas as "+n+" páginas selecionadas." : sel+" página(s) selecionada(s).";
+  const empty=!n;
+  ["rotLBtn","rotRBtn","delBtn","saveBtn","wordBtn"].forEach(id=>$("#"+id).disabled=empty);
+}
+function status(m){ $("#status").textContent=m; }
+
+$("#masterChk").addEventListener("change", ()=>{ if(!pages.length) return; const allSel=pages.every(p=>p.sel); if(allSel) clearSel(); else selectAll(); });
+$("#themeSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b)return; curTheme=b.dataset.t; document.documentElement.dataset.theme=curTheme; $$("#themeSeg button").forEach(x=>x.classList.toggle("on",x===b)); rebuild(true); refreshThumbs(); });
+$("#zoomSeg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b)return; curSize=b.dataset.z; grid.className="grid s-"+curSize.toLowerCase(); $$("#zoomSeg button").forEach(x=>x.classList.toggle("on",x===b)); for(let i=0;i<pages.length;i++) drawToVisible(i, renderCache.get(renderKey(pages[i]))); status("Miniaturas: "+curSize); });
+
+/* ============================ toolbar ================================== */
+$("#addBtn").onclick=()=>$("#fileInput").click();
+$("#fileInput").onchange=()=>{ if($("#fileInput").files.length) addFiles($("#fileInput").files,null); $("#fileInput").value=""; };
+$("#rotLBtn").onclick=()=>rotateSel(-90);
+$("#rotRBtn").onclick=()=>rotateSel(90);
+$("#delBtn").onclick=removeSel;
+$("#saveBtn").onclick=savePdf;
+$("#wordBtn").onclick=makeWord;
+
+["dragenter","dragover"].forEach(ev=>window.addEventListener(ev,e=>{ if(e.dataTransfer&&[...e.dataTransfer.types].includes("Files")){ e.preventDefault(); document.body.classList.add("dragover"); } }));
+["dragleave","drop"].forEach(ev=>window.addEventListener(ev,e=>{ if(ev==="dragleave"&&e.relatedTarget)return; document.body.classList.remove("dragover"); }));
+window.addEventListener("drop",e=>{ if(e.dataTransfer&&e.dataTransfer.files.length){ e.preventDefault(); addFiles(e.dataTransfer.files,null); } });
+
+const toolsMenu=$("#toolsMenu");
+$("#toolsBtn").onclick=e=>{ e.stopPropagation(); toolsMenu.classList.toggle("open"); };
+window.addEventListener("click",()=>toolsMenu.classList.remove("open"));
+toolsMenu.addEventListener("click",async e=>{ const b=e.target.closest("button"); if(!b)return; toolsMenu.classList.remove("open"); const a=b.dataset.act; if(a==="compress") compress(); else if(a==="watermark") watermark(); else if(a==="number") numberPages(); else if(a==="text") extractText(); });
+
+/* ============================ atalhos ================================== */
+window.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){ closePreview(); closeName(); return; }
+  if((e.ctrlKey||e.metaKey)&&(e.key==="a"||e.key==="A")){ if(pages.length){ e.preventDefault(); selectAll(); } return; }
+  if(e.key==="Delete"||e.key==="Backspace"){ if(document.activeElement.tagName==="INPUT")return; if(pages.some(p=>p.sel)){ e.preventDefault(); removeSel(); } }
+});
+
+/* ============================ modal nome =============================== */
+let nameResolve=null;
+function askName(ext,title){
+  return new Promise(res=>{
+    nameResolve=res;
+    $("#nameTitle").textContent=title||"Salvar arquivo";
+    $("#nameExt").textContent="Será salvo como: <nome>."+ext;
+    const inp=$("#nameInput"); inp.value="";
+    $("#nameOverlay").classList.add("open"); setTimeout(()=>inp.focus(),30);
+    $("#nameOk").onclick=()=>{ let v=inp.value.trim(); if(!v){ res(null); closeName(); return; } if(!v.toLowerCase().endsWith("."+ext)) v+="."+ext; res(v); closeName(); };
+    $("#nameCancel").onclick=()=>{ res(null); closeName(); };
+    inp.onkeydown=ev=>{ if(ev.key==="Enter") $("#nameOk").click(); };
+  });
+}
+function closeName(){ $("#nameOverlay").classList.remove("open"); if(nameResolve){ nameResolve(null); nameResolve=null; } }
+
+/* ============================ preview ================================== */
+function openPreview(ref){ preview={ref}; $("#pvOverlay").classList.add("open"); showPreviewImg(ref); }
+function closePreview(){ preview=null; $("#pvOverlay").classList.remove("open"); }
+$("#pvClose").onclick=closePreview;
+$("#pvOverlay").addEventListener("click",e=>{ if(e.target===$("#pvOverlay")) closePreview(); });
+$("#pvRotL").onclick=()=>{ if(!preview)return; const i=pages.indexOf(preview.ref); if(i>=0) rotateOne(i,-90); };
+$("#pvRotR").onclick=()=>{ if(!preview)return; const i=pages.indexOf(preview.ref); if(i>=0) rotateOne(i,90); };
+async function showPreviewImg(ref){
+  if(!ref) return;
+  const i=pages.indexOf(ref);
+  $("#pvTitle").textContent=filesById[ref.fid].name+"  •  pág "+(i>=0?i+1:"?");
+  const pvc=$("#pvCanvas");
+  try{
+    const rot=await renderRotCanvas(ref.fid,ref.pno,ref.rot, 1100/612);
+    pvc.width=rot.width; pvc.height=rot.height;
+    const ctx=pvc.getContext("2d"); ctx.fillStyle=CARD_COLORS[curTheme]; ctx.fillRect(0,0,rot.width,rot.height); ctx.drawImage(rot,0,0);
+    const maxW=window.innerWidth*0.8, maxH=window.innerHeight*0.74;
+    const s=Math.min(1, maxW/(rot.width||1), maxH/(rot.height||1));
+    pvc.style.width=Math.max(1,Math.round((rot.width||1)*s))+"px"; pvc.style.height=Math.max(1,Math.round((rot.height||1)*s))+"px";
+  }catch(e){ console.error("preview:",e); }
+}
+
+/* ============================ pdf-lib helpers ========================== */
+function getLib(fid){ const f=filesById[fid]; if(!f.libP) f.libP=PDFLib.PDFDocument.load(f.bytes,{ignoreEncryption:true}); return f.libP; }
+async function buildOrdered(){
+  const out=await PDFLib.PDFDocument.create(); const cache={};
+  for(const p of pages){
+    if(!cache[p.fid]) cache[p.fid]=await getLib(p.fid);
+    const [cp]=await out.copyPages(cache[p.fid],[p.pno-1]);
+    cp.setRotation(PDFLib.degrees((cp.getRotation().angle+p.rot)%360));
+    out.addPage(cp);
+  }
+  return out;
+}
+function downloadBlob(blob,name){ const u=URL.createObjectURL(blob), a=document.createElement("a"); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),2000); }
+function canvasToBytes(canvas,type,q){ return new Promise(res=>canvas.toBlob(b=>b.arrayBuffer().then(ab=>res(new Uint8Array(ab))),type,q)); }
+
+/* ============================ salvar / ferramentas ===================== */
+async function savePdf(){ if(!pages.length) return; const name=await askName("pdf","Salvar PDF final"); if(!name) return; try{ const doc=await buildOrdered(); const b=await doc.save(); downloadBlob(new Blob([b],{type:"application/pdf"}),name); status("PDF salvo: "+name); }catch(e){ alert("Falha ao salvar: "+e.message); } }
+async function compress(){
+  if(!pages.length) return; const name=await askName("pdf","Salvar PDF comprimido"); if(!name) return;
+  try{
+    const before=[...new Set(pages.map(p=>p.fid))].reduce((s,id)=>s+filesById[id].bytes.length,0);
+    const out=await PDFLib.PDFDocument.create();
+    for(const p of pages){
+      const f=filesById[p.fid], page=await f.doc.getPage(p.pno);
+      const vp=await getPageViewportSafe(page,1);
+      const physW=(vp&&vp.width>0)?vp.width:612, physH=(vp&&vp.height>0)?vp.height:792;
+      const rot=await renderRotCanvas(p.fid,p.pno,p.rot,(150/72));
+      const jpg=await canvasToBytes(rot,"image/jpeg",0.72);
+      const img=await out.embedJpg(jpg);
+      const pg=out.addPage([physW,physH]); pg.drawImage(img,{x:0,y:0,width:physW,height:physH});
+    }
+    const b=await out.save(); downloadBlob(new Blob([b],{type:"application/pdf"}),name);
+    const after=b.length, red=before?Math.round((1-after/before)*100):0;
+    status("PDF comprimido: "+name);
+    alert("PDF comprimido salvo.\n\n≈ "+Math.round(before/1024)+" KB → "+Math.round(after/1024)+" KB  ("+red+"%)\n\nObs.: páginas re-renderizadas como imagem (ideal p/ scans/fotos).");
+  }catch(e){ alert("Falha ao comprimir: "+e.message); }
+}
+async function watermark(){
+  if(!pages.length) return; const txt=prompt("Texto da marca d'água:","CONFIDENCIAL"); if(txt==null||!txt.trim()) return; const name=await askName("pdf","Salvar PDF com marca d'água"); if(!name) return;
+  try{ const doc=await buildOrdered(); for(const page of doc.getPages()){ const {width,height}=page.getSize(); for(const fx of [.22,.5,.78]) for(const fy of [.3,.62,.92]) page.drawText(txt,{x:width*fx,y:height*fy,size:46,color:PDFLib.rgb(.5,.5,.5),opacity:.35,rotate:PDFLib.degrees(45)}); } const b=await doc.save(); downloadBlob(new Blob([b],{type:"application/pdf"}),name); status("Marca d'água aplicada: "+name); }catch(e){ alert("Falha: "+e.message); }
+}
+async function numberPages(){
+  if(!pages.length) return; const name=await askName("pdf","Salvar PDF numerado"); if(!name) return;
+  try{ const doc=await buildOrdered(), n=doc.getPageCount(); doc.getPages().forEach((page,i)=>{ const {width}=page.getSize(); page.drawText((i+1)+" / "+n,{x:width/2-15,y:18,size:11,color:PDFLib.rgb(.4,.4,.4)}); }); const b=await doc.save(); downloadBlob(new Blob([b],{type:"application/pdf"}),name); status("Páginas numeradas: "+name); }catch(e){ alert("Falha: "+e.message); }
+}
+async function extractText(){
+  if(!pages.length) return; const name=await askName("txt","Salvar texto extraído"); if(!name) return;
+  try{ let out=""; for(let i=0;i<pages.length;i++){ const p=pages[i], page=await filesById[p.fid].doc.getPage(p.pno); const tc=await page.getTextContent(); out+="----- Página "+(i+1)+" -----\n"+tc.items.map(it=>it.str).join("")+"\n\n"; } downloadBlob(new Blob([out],{type:"text/plain;charset=utf-8"}),name); status("Texto extraído: "+name); }catch(e){ alert("Falha: "+e.message); }
+}
+
+/* ============================ WORD (docx via JSZip) ==================== */
+async function makeWord(){
+  if(!pages.length) return; const name=await askName("docx","Salvar Word"); if(!name) return;
+  try{
+    const imgs=[];
+    for(const p of pages){ const rot=await renderRotCanvas(p.fid,p.pno,p.rot,1300/612); const blob=await new Promise(r=>rot.toBlob(r,"image/png")); imgs.push({blob,w:rot.width,h:rot.height}); }
+    const blob=await buildDocx(imgs); downloadBlob(blob,name); status("Word salvo: "+name+" (fiel ao layout).");
+  }catch(e){ alert("Falha ao converter: "+e.message); }
+}
+function buildDocx(imgs){
+  const TW=635, usableW=10772*TW, usableH=15704*TW;
+  let body="", rels="", i=0;
+  for(const im of imgs){
+    i++; const ar=im.h/im.w; let cx=usableW, cy=Math.round(cx*ar); if(cy>usableH){ cy=usableH; cx=Math.round(cy/ar); }
+    const rid="rId"+i;
+    rels+='<Relationship Id="'+rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image'+i+'.png"/>';
+    body+='<w:p><w:pPr><w:spacing w:after="0" w:before="0"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="'+cx+'" cy="'+cy+'"/><wp:docPr id="'+i+'" name="img'+i+'"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="'+i+'" name="img'+i+'"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="'+rid+'"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="'+cx+'" cy="'+cy+'"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+  }
+  const documentXml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="567" w:right="567" w:bottom="567" w:left="567" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  const docRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>';
+  const rootRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  const contentTypes='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+  const zip=new JSZip();
+  zip.file("[Content_Types].xml",contentTypes);
+  zip.folder("_rels").file(".rels",rootRels);
+  zip.folder("word").file("document.xml",documentXml);
+  zip.folder("word/_rels").file("document.xml.rels",docRels);
+  imgs.forEach((im,idx)=>zip.file("word/media/image"+(idx+1)+".png",im.blob));
+  return zip.generateAsync({type:"blob",mimeType:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"});
+}
+
+/* ============================ BOOT ===================================== */
+rebuild(false);
+
+async function boot(){
+  let mainSrc=null;
+  try { mainSrc = await loadScript(CDN.pdfMain); }
+  catch(e){ setDiag("❌ Não consegui baixar o pdf.js de nenhum CDN. Proxy/firewall bloqueando? Tente o servidor local (python -m http.server).", true); return; }
+  pdfjsLib = window.pdfjsLib || window["pdfjs-dist/build/pdf"];
+  if(!pdfjsLib){ setDiag("❌ O pdf.js baixou mas não inicializou.", true); return; }
+
+  const wt = await fetchText(CDN.pdfWorkerList);
+
+  // 1) WORKER REAL via blob (same-origin) — preferido
+  let realOk=false;
+  if(wt){
+    try{
+      const blob=new Blob([wt.text],{type:"text/javascript"});
+      const url=URL.createObjectURL(blob);
+      const test=new Worker(url);
+      test.terminate();
+      delete window.pdfjsWorker;
+      pdfjsLib.GlobalWorkerOptions.workerSrc=url;
+      realOk=true; workerMode="worker real blob ("+hostOf(wt.url)+")";
+    }catch(e){ console.warn("worker blob indisponível, partindo p/ fallback:", e); }
+  }
+  // 2) fallback: fake worker via eval
+  if(!realOk && wt){
+    try{ delete window.pdfjsWorker; (0, eval)(wt.text); if(window.pdfjsWorker){ workerMode="fake worker eval ("+hostOf(wt.url)+")"; } }catch(e){}
+  }
+  // 3) último recurso
+  if(!realOk && !window.pdfjsWorker){ pdfjsLib.GlobalWorkerOptions.workerSrc = wt?wt.url:CDN.pdfWorkerList[0]; workerMode="worker url (fallback)"; }
+
+  let pdflibOk=false, jszipOk=false;
+  try { await loadScript(CDN.pdfLib); pdflibOk=!!window.PDFLib; } catch(e){}
+  try { await loadScript(CDN.jszip);  jszipOk =!!window.JSZip;  } catch(e){}
+
+  libsReady=true;
+  setDiag("Renderizador pronto ✓  •  pdf.js: "+hostOf(mainSrc)+"  •  worker: "+workerMode+"  •  pdf-lib: "+(pdflibOk?"✓":"✗")+"  •  jszip: "+(jszipOk?"✓":"✗"));
+}
+boot();
+</script>
+</body>
+</html>
